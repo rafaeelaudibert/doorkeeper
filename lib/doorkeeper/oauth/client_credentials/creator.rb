@@ -29,12 +29,15 @@ module Doorkeeper
         # revocation lookup because those adapters do not define the lookup
         # APIs the Creator calls either (extract_custom_attributes,
         # matching_token_for with custom_attributes:), and their NoMethodError
-        # must not win over the actionable one.
+        # must not win over the actionable one. The token endpoint answers
+        # the error with a bare server_error, so the reason is logged here.
         def ensure_stateless_token_support!
           model = Doorkeeper.config.access_token_model
           return if model.respond_to?(:build_stateless_token)
 
-          raise Errors::StatelessTokensUnsupported, model
+          error = Errors::StatelessTokensUnsupported.new(model)
+          ::Rails.logger.error("[DOORKEEPER] #{error.message}")
+          raise error
         end
 
         # A stateless token has no row to reuse, so reuse is skipped the way

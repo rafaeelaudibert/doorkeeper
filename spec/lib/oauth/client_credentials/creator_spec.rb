@@ -273,6 +273,15 @@ RSpec.describe Doorkeeper::OAuth::ClientCredentials::Creator do
           .to raise_error(Doorkeeper::Errors::StatelessTokensUnsupported, /LegacyAccessToken/)
       end
 
+      # The token endpoint renders the error as a bare server_error, so the
+      # log is the only place the reason shows up.
+      it "logs why it refuses" do
+        expect(Rails.logger).to receive(:error)
+          .with(/\A\[DOORKEEPER\] stateless_jwt_tokens is enabled but LegacyAccessToken does not implement/)
+
+        expect { creator.call(client, scopes) }.to raise_error(Doorkeeper::Errors::StatelessTokensUnsupported)
+      end
+
       context "when revoke_previous_client_credentials_token is true" do
         before do
           allow(Doorkeeper.config).to receive(:revoke_previous_client_credentials_token?).and_return(true)
